@@ -725,7 +725,7 @@ function renderHome() {
           }
           ${
             store.pendingCount > 0
-              ? `<div class="note-banner note-pending">⏳ ${store.pendingCount} câu đang chờ Claude chấm ở buổi học sau</div>`
+              ? `<div class="note-banner note-pending">⏳ ${store.pendingCount} câu đang chờ gia sư chấm ở buổi học sau</div>`
               : ""
           }
           ${

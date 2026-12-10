@@ -191,3 +191,45 @@ test("Real backup data parity check against vocab.py week 1 & week 6", (t) => {
   const hard6 = computeHardWords(words, attempts, w6[3].date);
   assert.ok(hard6.length > 0 && hard6.length <= 30);
 });
+
+test("VocabStore empty flush does not deadlock subsequent outbox/known/studied flushes", async () => {
+  const inserted = [];
+  const updated = [];
+  const store = new VocabStore({ supabaseUrl: "https://example.supabase.co", supabaseAnonKey: "pub_key" });
+  store.client = {
+    session: { userId: "u1" },
+    async insert(tbl, rows) { inserted.push([tbl, rows]); },
+    async update(tbl, id, vals) { updated.push([tbl, id, vals]); },
+    async rpc() {},
+  };
+  store.isDemo = false;
+  const w = makeWord("testword", { box: 1 });
+  store.words = [w];
+
+  // Empty flushes first (just like initial refresh()!)
+  await store._flushOutbox();
+  await store._flushKnown();
+  await store._flushStudied();
+
+  // Subsequent mutations MUST flush immediately, never stuck on a stale resolved promise
+  store.record({
+    word: w,
+    mode: "en_vi",
+    kind: "daily",
+    answer: "nghĩa",
+    result: { verdict: "correct", graded_by: "local", feedback: null },
+  });
+  await store._flushOutbox();
+  assert.equal(store._outbox.length, 0);
+  assert.equal(inserted.length, 1);
+
+  store.setKnown(w, true);
+  await store._flushKnown();
+  assert.equal(store._knownOutbox.length, 0);
+
+  store.markStudied(w);
+  await store._flushStudied();
+  assert.equal(store._studiedOutbox.length, 0);
+  assert.ok(updated.length >= 3);
+});
+

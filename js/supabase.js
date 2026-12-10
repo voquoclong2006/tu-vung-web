@@ -96,11 +96,12 @@ export class SupabaseClient {
   }
 
   // Gom mọi lời gọi làm mới token đồng thời vào 1 promise duy nhất để tránh xoay vòng refresh token gây đăng xuất.
-  async refreshSession() {
+  refreshSession() {
     if (this._refreshPromise) return this._refreshPromise;
     const refresh = this.session?.refreshToken;
-    if (!refresh) throw new APIError("noSession", 401, "");
-    this._refreshPromise = (async () => {
+    if (!refresh) return Promise.reject(new APIError("noSession", 401, ""));
+    let p;
+    p = (async () => {
       try {
         const data = await this.send("POST", "auth/v1/token", {
           query: { grant_type: "refresh_token" },
@@ -115,11 +116,12 @@ export class SupabaseClient {
           throw new APIError("noSession", 401, "");
         }
         throw err;
-      } finally {
-        this._refreshPromise = null;
       }
-    })();
-    return this._refreshPromise;
+    })().finally(() => {
+      if (this._refreshPromise === p) this._refreshPromise = null;
+    });
+    this._refreshPromise = p;
+    return p;
   }
 
   async accessToken() {

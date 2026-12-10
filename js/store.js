@@ -271,89 +271,89 @@ export class VocabStore {
     }
   }
 
-  async _flushOutbox() {
-    if (!this.client) return;
+  _flushOutbox() {
+    if (!this.client || this._outbox.length === 0) return Promise.resolve();
     if (this._outboxPromise) return this._outboxPromise;
-    this._outboxPromise = (async () => {
-      try {
-        while (this._outbox.length > 0) {
-          const item = this._outbox[0];
-          try {
-            await this.client.insert("attempts", [item.attempt]);
-            if (item.box !== null && item.box !== undefined && item.dueAt) {
-              await this.client.update("words", item.attempt.word_id, { box: item.box, due_at: item.dueAt });
-            }
-            if (item.acceptAnswer) {
-              await this.client.rpc("append_accepted", {
-                p_word_id: item.attempt.word_id,
-                p_answer: item.acceptAnswer,
-              });
-            }
-          } catch (err) {
-            if (!(err instanceof APIError && err.isPermanentClientError)) throw err;
+    let p;
+    p = (async () => {
+      while (this._outbox.length > 0) {
+        const item = this._outbox[0];
+        try {
+          await this.client.insert("attempts", [item.attempt]);
+          if (item.box !== null && item.box !== undefined && item.dueAt) {
+            await this.client.update("words", item.attempt.word_id, { box: item.box, due_at: item.dueAt });
           }
-          this._outbox = this._outbox.filter((x) => x.attempt.id !== item.attempt.id);
-          this._saveCache();
+          if (item.acceptAnswer) {
+            await this.client.rpc("append_accepted", {
+              p_word_id: item.attempt.word_id,
+              p_answer: item.acceptAnswer,
+            });
+          }
+        } catch (err) {
+          if (!(err instanceof APIError && err.isPermanentClientError)) throw err;
         }
-      } finally {
-        this._outboxPromise = null;
+        this._outbox = this._outbox.filter((x) => x.attempt.id !== item.attempt.id);
+        this._saveCache();
       }
-    })();
-    return this._outboxPromise;
+    })().finally(() => {
+      if (this._outboxPromise === p) this._outboxPromise = null;
+    });
+    this._outboxPromise = p;
+    return p;
   }
 
-  async _flushKnown() {
-    if (!this.client) return;
+  _flushKnown() {
+    if (!this.client || this._knownOutbox.length === 0) return Promise.resolve();
     if (this._knownPromise) return this._knownPromise;
-    this._knownPromise = (async () => {
-      try {
-        while (this._knownOutbox.length > 0) {
-          const patch = this._knownOutbox[0];
-          try {
-            await this.client.update("words", patch.wordId, { known_at: patch.knownAt });
+    let p;
+    p = (async () => {
+      while (this._knownOutbox.length > 0) {
+        const patch = this._knownOutbox[0];
+        try {
+          await this.client.update("words", patch.wordId, { known_at: patch.knownAt });
+          this._knownSyncError = null;
+        } catch (err) {
+          if (err instanceof APIError && err.isPermanentClientError) {
             this._knownSyncError = null;
-          } catch (err) {
-            if (err instanceof APIError && err.isPermanentClientError) {
-              this._knownSyncError = null;
-            } else {
-              this._knownSyncError = `Chưa lưu được "Đã biết": ${err?.message || err}`;
-              this.syncError = this._knownSyncError;
-              this._emit();
-              return;
-            }
+          } else {
+            this._knownSyncError = `Chưa lưu được "Đã biết": ${err?.message || err}`;
+            this.syncError = this._knownSyncError;
+            this._emit();
+            return;
           }
-          this._knownOutbox = this._knownOutbox.filter(
-            (x) => !(x.wordId === patch.wordId && x.knownAt === patch.knownAt)
-          );
-          this._saveCache();
         }
-      } finally {
-        this._knownPromise = null;
+        this._knownOutbox = this._knownOutbox.filter(
+          (x) => !(x.wordId === patch.wordId && x.knownAt === patch.knownAt)
+        );
+        this._saveCache();
       }
-    })();
-    return this._knownPromise;
+    })().finally(() => {
+      if (this._knownPromise === p) this._knownPromise = null;
+    });
+    this._knownPromise = p;
+    return p;
   }
 
-  async _flushStudied() {
-    if (!this.client) return;
+  _flushStudied() {
+    if (!this.client || this._studiedOutbox.length === 0) return Promise.resolve();
     if (this._studiedPromise) return this._studiedPromise;
-    this._studiedPromise = (async () => {
-      try {
-        while (this._studiedOutbox.length > 0) {
-          const id = this._studiedOutbox[0];
-          try {
-            await this.client.update("words", id, { studied_at: new Date().toISOString() });
-          } catch (err) {
-            if (!(err instanceof APIError && err.isPermanentClientError)) return;
-          }
-          this._studiedOutbox = this._studiedOutbox.filter((x) => x !== id);
-          this._saveCache();
+    let p;
+    p = (async () => {
+      while (this._studiedOutbox.length > 0) {
+        const id = this._studiedOutbox[0];
+        try {
+          await this.client.update("words", id, { studied_at: new Date().toISOString() });
+        } catch (err) {
+          if (!(err instanceof APIError && err.isPermanentClientError)) return;
         }
-      } finally {
-        this._studiedPromise = null;
+        this._studiedOutbox = this._studiedOutbox.filter((x) => x !== id);
+        this._saveCache();
       }
-    })();
-    return this._studiedPromise;
+    })().finally(() => {
+      if (this._studiedPromise === p) this._studiedPromise = null;
+    });
+    this._studiedPromise = p;
+    return p;
   }
 
   _applySyncOverlay(overlay) {
@@ -465,7 +465,7 @@ export class VocabStore {
     const local = LocalGrader.gradeMeaning(answer, word);
     if (local) return local;
     if (!this.client || this.isDemo) {
-      return { verdict: "pending", graded_by: "local", feedback: "Claude sẽ chấm câu này ở buổi học sau." };
+      return { verdict: "pending", graded_by: "local", feedback: "Gia sư sẽ chấm câu này ở buổi học sau." };
     }
     try {
       const r = await this.client.invoke("grade", {
@@ -484,7 +484,7 @@ export class VocabStore {
       return {
         verdict: "pending",
         graded_by: "local",
-        feedback: "Chưa chấm được ngay, Claude sẽ chấm ở buổi học sau.",
+        feedback: "Chưa chấm được ngay, gia sư sẽ chấm ở buổi học sau.",
       };
     }
   }
