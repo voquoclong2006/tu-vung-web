@@ -1105,7 +1105,7 @@ kbd {
   background: var(--surface-quiet);
   border: 1px solid var(--border);
   border-radius: 6px;
-  transition: background 0.1s ease, color 0.08s ease, border-color 0.1s ease, transform 0.14s ease, box-shadow 0.14s ease;
+  transition: background 0.22s ease, color 0.16s ease, border-color 0.22s ease, transform 0.24s ease, box-shadow 0.24s ease;
 }
 
 kbd.kfx-kbd-hit {
@@ -1121,10 +1121,10 @@ kbd.kfx-kbd-hit {
   max-width: 720px;
   margin: 0 auto;
   min-height: 100vh;
-  padding: 24px 24px 36px;
+  padding: 24px 24px 128px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .stage-top {
@@ -1223,14 +1223,14 @@ kbd.kfx-kbd-hit {
   flex-direction: column;
   justify-content: center;
   position: relative;
-  min-height: 360px;
+  min-height: 310px;
 }
 
 .flip-card {
   position: relative;
   overflow: hidden;
   width: 100%;
-  min-height: 360px;
+  min-height: 310px;
   border-radius: var(--radius-xl);
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.3s ease;
 }
@@ -1254,7 +1254,7 @@ kbd.kfx-kbd-hit {
 }
 
 .flip-card.kfx-sweep::after {
-  animation: kfxCardSweep 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: kfxCardSweep 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes kfxCardSweep {
@@ -1314,8 +1314,8 @@ kbd.kfx-kbd-hit {
 }
 
 .card-face {
-  padding: 36px 34px;
-  min-height: 360px;
+  padding: 32px 34px;
+  min-height: 310px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1519,7 +1519,7 @@ kbd.kfx-kbd-hit {
 }
 
 .answer-input.kfx-recoil {
-  animation: kfxInputRecoil 0.22s ease;
+  animation: kfxInputRecoil 0.34s ease;
 }
 
 @keyframes kfxInputRecoil {
@@ -1914,8 +1914,8 @@ kbd.kfx-kbd-hit {
     right: -40px;
   }
   .kfx-stage {
-    right: 14px;
-    bottom: 14px;
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
   }
 }
 
@@ -1923,16 +1923,17 @@ kbd.kfx-kbd-hit {
 
 .kfx-stage {
   position: fixed;
-  right: 26px;
-  bottom: 24px;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
   z-index: 80;
   pointer-events: none;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s ease;
 }
 
 .kfx-stage.is-active {
@@ -1944,14 +1945,14 @@ kbd.kfx-kbd-hit {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 11px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: var(--modal-bottom);
   border: 1px solid var(--accent-border);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), 0 0 calc(var(--flow-local, 0) * 22px) var(--accent-glow);
   opacity: 0;
-  transform: translateY(8px) scale(0.92);
-  transition: opacity 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  transform: translateY(6px) scale(0.92);
+  transition: opacity 0.36s ease, transform 0.36s ease, box-shadow 0.32s ease;
 }
 
 .kfx-flow-pill.visible {
@@ -1977,12 +1978,12 @@ kbd.kfx-kbd-hit {
   height: 5px;
   border-radius: 2px;
   background: var(--accent);
-  animation: kfxBarBounce 0.56s ease-in-out infinite alternate;
+  animation: kfxBarBounce 0.88s ease-in-out infinite alternate;
 }
 
-.kfx-bars i:nth-child(2) { animation-delay: 0.12s; }
-.kfx-bars i:nth-child(3) { animation-delay: 0.24s; }
-.kfx-bars i:nth-child(4) { animation-delay: 0.36s; }
+.kfx-bars i:nth-child(2) { animation-delay: 0.18s; }
+.kfx-bars i:nth-child(3) { animation-delay: 0.36s; }
+.kfx-bars i:nth-child(4) { animation-delay: 0.54s; }
 
 @keyframes kfxBarBounce {
   0% { height: 4px; opacity: 0.55; }
@@ -1997,12 +1998,13 @@ kbd.kfx-kbd-hit {
   color: var(--accent);
 }
 
-/* Hàng tối đa 5 phím 3D nổi thoáng qua */
+/* Hàng phím 3D nổi thoáng qua căn giữa đáy màn hình */
 .kfx-trail {
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 50px;
   perspective: 680px;
 }
 
@@ -2014,16 +2016,17 @@ kbd.kfx-kbd-hit {
   gap: 5px;
   transform-origin: center bottom;
   will-change: transform, opacity;
-  animation: kfxCapFloat 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: kfxCapFloat 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .kfx-entry.kind-enter,
 .kfx-entry.kind-shortcut {
-  animation-duration: 1.05s;
+  animation-duration: 1.75s;
 }
 
 .kfx-entry.kind-backspace {
   animation-name: kfxCapBackspace;
+  animation-duration: 1.35s;
 }
 
 .kfx-cap-group {
@@ -2111,13 +2114,17 @@ kbd.kfx-kbd-hit {
 }
 
 .kfx-badge {
-  font-size: 11px;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   color: var(--accent);
   background: var(--modal-bottom);
   border: 1px solid var(--accent-border);
-  padding: 2px 8px;
+  padding: 1.5px 8px;
   border-radius: 999px;
   white-space: nowrap;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
@@ -2135,7 +2142,7 @@ kbd.kfx-kbd-hit {
   border-radius: 16px;
   border: 2px solid var(--accent);
   pointer-events: none;
-  animation: kfxRingBurst 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: kfxRingBurst 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes kfxRingBurst {
@@ -2149,47 +2156,47 @@ kbd.kfx-kbd-hit {
   }
 }
 
-/* Phím nảy 3D (nhấn xuống rồi bật nổi nhẹ lên và tan dần) */
+/* Phím nảy 3D chậm rãi, rõ ràng rồi tan mượt */
 @keyframes kfxCapFloat {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.84) rotateX(24deg);
+    transform: translateY(14px) scale(0.86) rotateX(22deg);
   }
-  16% {
+  14% {
     opacity: 1;
-    transform: translateY(2px) scale(0.95) rotateX(10deg);
+    transform: translateY(2px) scale(0.97) rotateX(8deg);
   }
-  30% {
+  26% {
     opacity: 1;
-    transform: translateY(-4px) scale(1.03) rotateX(0deg);
+    transform: translateY(-3px) scale(1.02) rotateX(0deg);
   }
-  68% {
+  72% {
     opacity: 1;
-    transform: translateY(-6px) scale(1) rotateX(0deg);
+    transform: translateY(-5px) scale(1) rotateX(0deg);
   }
   100% {
     opacity: 0;
-    transform: translateY(-24px) scale(0.9) rotateX(-8deg);
+    transform: translateY(-20px) scale(0.92) rotateX(-6deg);
   }
 }
 
-/* Backspace: giật nhẹ sang trái rồi tan */
+/* Backspace: giật nhẹ sang trái, giữ rõ rồi tan chậm */
 @keyframes kfxCapBackspace {
   0% {
     opacity: 0;
-    transform: translateX(8px) translateY(10px) scale(0.86);
+    transform: translateX(8px) translateY(10px) scale(0.88);
   }
-  22% {
+  20% {
     opacity: 1;
-    transform: translateX(-7px) translateY(-2px) scale(1.02);
+    transform: translateX(-6px) translateY(-2px) scale(1.02);
   }
-  65% {
+  70% {
     opacity: 1;
-    transform: translateX(-4px) translateY(-5px) scale(1);
+    transform: translateX(-4px) translateY(-4px) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateX(-18px) translateY(-16px) scale(0.9);
+    transform: translateX(-16px) translateY(-14px) scale(0.92);
   }
 }
 

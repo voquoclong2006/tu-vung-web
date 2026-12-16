@@ -169,7 +169,7 @@ export class KeyboardFX {
     // 1. Cập nhật Flow (tốc độ gõ) cho phím gõ chữ/số/Space/Backspace
     if (descriptor.countsForFlow) {
       this.timestamps.push(now);
-      const cutoff = now - 2400;
+      const cutoff = now - 2800;
       while (this.timestamps.length && this.timestamps[0] < cutoff) {
         this.timestamps.shift();
       }
@@ -274,8 +274,8 @@ export class KeyboardFX {
   _spawnKeycap({ kind, keys, badge }) {
     if (!this.trailEl) return;
 
-    // Giới hạn tối đa 5 cụm phím đang nổi cùng lúc để luôn gọn, không tràn màn hình
-    while (this.trailEl.children.length >= 5) {
+    // Giới hạn tối đa 6 cụm phím đang nổi cùng lúc ở đáy trung tâm để luôn gọn, đối xứng
+    while (this.trailEl.children.length >= 6) {
       this.trailEl.firstElementChild?.remove();
     }
 
@@ -317,7 +317,7 @@ export class KeyboardFX {
 
     this.trailEl.appendChild(item);
 
-    const ttl = kind === "shortcut" || kind === "enter" ? 1050 : 820;
+    const ttl = kind === "shortcut" || kind === "enter" ? 1780 : kind === "backspace" ? 1380 : 1480;
     setTimeout(() => item.remove(), ttl + 80);
   }
 
@@ -332,7 +332,7 @@ export class KeyboardFX {
       void card.offsetWidth;
       card.classList.add("kfx-sweep");
       clearTimeout(card._kfxSweepTimer);
-      card._kfxSweepTimer = setTimeout(() => card.classList.remove("kfx-sweep"), 640);
+      card._kfxSweepTimer = setTimeout(() => card.classList.remove("kfx-sweep"), 1020);
     });
   }
 
@@ -344,7 +344,7 @@ export class KeyboardFX {
     void inp.offsetWidth;
     inp.classList.add("kfx-recoil");
     clearTimeout(inp._kfxRecoilTimer);
-    inp._kfxRecoilTimer = setTimeout(() => inp.classList.remove("kfx-recoil"), 260);
+    inp._kfxRecoilTimer = setTimeout(() => inp.classList.remove("kfx-recoil"), 380);
   }
 
   _flashHintKbd(hintKey) {
@@ -355,7 +355,7 @@ export class KeyboardFX {
         void el.offsetWidth;
         el.classList.add("kfx-kbd-hit");
         clearTimeout(el._kfxHitTimer);
-        el._kfxHitTimer = setTimeout(() => el.classList.remove("kfx-kbd-hit"), 440);
+        el._kfxHitTimer = setTimeout(() => el.classList.remove("kfx-kbd-hit"), 720);
       });
     });
   }
@@ -367,23 +367,23 @@ export class KeyboardFX {
       const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
       this.lastFrame = now;
 
-      // Dọn các mốc thời gian cũ hơn 2.4 giây
-      const cutoff = now - 2400;
+      // Dọn các mốc thời gian cũ hơn 2.8 giây
+      const cutoff = now - 2800;
       while (this.timestamps.length && this.timestamps[0] < cutoff) {
         this.timestamps.shift();
       }
 
-      // Tính tốc độ gõ mục tiêu: 0 khi < 2 phím, đạt 1.0 khi >= 12 phím trong 2.4s (~5 phím/giây)
+      // Tính tốc độ gõ mục tiêu: 0 khi < 2 phím, đạt 1.0 khi >= 12 phím trong 2.8s
       const count = this.timestamps.length;
       const targetFlow = count <= 1 ? 0 : Math.min(1, (count - 1) / 11);
 
-      // Nội suy mượt: tăng nhanh khi đang gõ, hạ dịu khi ngừng gõ
-      const lerpRate = targetFlow > this.flow ? 7.5 : 2.6;
+      // Nội suy mượt, chậm rãi hơn để ánh sáng thở êm thay vì chớp gắt
+      const lerpRate = targetFlow > this.flow ? 4.2 : 1.4;
       this.flow += (targetFlow - this.flow) * Math.min(1, dt * lerpRate);
       if (this.flow < 0.005 && targetFlow === 0) this.flow = 0;
 
-      // Hạ dần nhịp sáng nền
-      this.pulseLevel = Math.max(0, this.pulseLevel - dt * (this.pulseStrong ? 2.2 : 3.0));
+      // Hạ dần nhịp sáng nền chậm rãi
+      this.pulseLevel = Math.max(0, this.pulseLevel - dt * (this.pulseStrong ? 1.15 : 1.55));
       if (this.pulseLevel === 0) this.pulseStrong = false;
 
       // Xuất biến CSS cho Flow glow + đèn nhịp nền
