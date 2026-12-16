@@ -47,7 +47,13 @@ export function burstConfetti() {
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const colors = ["#7d6bff", "#38c7f5", "#ed5cc7", "#40db8f", "#ffc245", "#ffffff"];
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue("--accent").trim() || "#fc734d";
+  const accentHi = cs.getPropertyValue("--accent-hi").trim() || "#ff8c6b";
+  const baseSoft = cs.getPropertyValue("--base-2-soft").trim() || "#4e80ee";
+  const textCol = cs.getPropertyValue("--text").trim() || "#f8fafc";
+  const correct = cs.getPropertyValue("--correct").trim() || "#34d399";
+  const colors = [accent, accentHi, baseSoft, textCol, correct];
   const particles = Array.from({ length: 95 }, () => ({
     x: w * (0.28 + Math.random() * 0.44),
     y: h * 0.32,

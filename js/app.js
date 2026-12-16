@@ -22,17 +22,33 @@ import { VocabStore } from "./store.js";
 const PREFS_KEY = "vocab.web.prefs";
 const CUSTOM_CFG_KEY = "vocab.web.supabaseConfig";
 
+// 4 bảng màu theo quy tắc "2 màu dịu + 1 màu nổi bật" từ kênh @hoanganh_thrive
+const THEMES = [
+  { id: "flux", name: "FluxEdit", desc: "Obsidian · Cobalt · Cam san hô", swatches: ["#02070A", "#09318D", "#FC734D"] },
+  { id: "solix", name: "SOLIX", desc: "Cobalt · Trắng · Hồng sáng", swatches: ["#09318D", "#FCFFFF", "#FD91CC"] },
+  { id: "forest", name: "Forest Cream", desc: "Xanh rừng · Kem ấm · Hồng berry", swatches: ["#052A23", "#F9EFDB", "#D83995"] },
+  { id: "midnight", name: "Midnight Sun", desc: "Navy · Xanh dịu · Vàng sáng", swatches: ["#0A1830", "#88B4E7", "#F5D742"] },
+];
+
 function loadPrefs() {
   try {
     return {
       direction: "en_vi",
       autoSpeak: true,
       lastEmail: "",
+      theme: "flux",
       ...(JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")),
     };
   } catch {
-    return { direction: "en_vi", autoSpeak: true, lastEmail: "" };
+    return { direction: "en_vi", autoSpeak: true, lastEmail: "", theme: "flux" };
   }
+}
+
+function applyTheme(id) {
+  const valid = THEMES.some((t) => t.id === id) ? id : "flux";
+  prefs.theme = valid;
+  document.documentElement.dataset.theme = valid;
+  savePrefs(prefs);
 }
 
 function savePrefs(p) {
@@ -94,12 +110,14 @@ function renderBoxDots(box) {
 // ───────────── Trạng thái ứng dụng ─────────────
 
 const prefs = loadPrefs();
+applyTheme(prefs.theme);
 let store = new VocabStore(loadConfig());
 
 const state = {
   view: "home", // home | quiz | learn
   selectedWeek: null,
   selectedCheckpointId: null,
+  themeMenuOpen: false,
   // Login state
   loginSignUp: false,
   loginWorking: false,
@@ -469,9 +487,28 @@ function chipLabel(kind) {
   return { block: "3 ngày", biweekly: "2 tuần", hard: "từ khó", weekly: "cả tuần" }[kind] || "cả tuần";
 }
 
+function renderThemeOptions() {
+  return THEMES.map((t) => {
+    const active = prefs.theme === t.id;
+    return `
+      <button type="button" class="theme-option${active ? " active" : ""}" data-pick-theme="${t.id}">
+        <div style="min-width:0">
+          <div style="font-size:14px;font-weight:700">${esc(t.name)}${active ? ' <span style="color:var(--accent)">· đang dùng</span>' : ""}</div>
+          <div style="font-size:12px;color:var(--text-secondary)">${esc(t.desc)}</div>
+          <div class="theme-hex-row">${t.swatches.join(" · ")}</div>
+        </div>
+        <span class="theme-swatches-mini">
+          ${t.swatches.map((hex) => `<span class="theme-swatch-chip" style="background:${hex}"></span>`).join("")}
+        </span>
+      </button>
+    `;
+  }).join("");
+}
+
 function renderHome() {
   const week = store.currentWeek;
   const selWeek = currentSelectedWeek();
+  const activeTheme = THEMES.find((t) => t.id === prefs.theme) || THEMES[0];
   const dueTotal = store.dueWords.length + store.duolingoDue.length;
   const newWords = store.newWords;
   const learnBatch = newWords.slice(0, LEARN_LIMIT);
@@ -512,6 +549,22 @@ function renderHome() {
               <div class="streak-unit">ngày</div>
             </div>
           </div>
+          <div class="theme-switcher-wrap">
+            <button type="button" class="theme-pill" id="btn-theme-menu" title="Đổi bảng phối màu (2 màu dịu + 1 màu nổi)">
+              <span class="swatch-dots">
+                ${activeTheme.swatches.map((hex) => `<span class="swatch-dot" style="background:${hex}"></span>`).join("")}
+              </span>
+              <span>${esc(activeTheme.name)}</span>
+            </button>
+            ${
+              state.themeMenuOpen
+                ? `<div class="theme-popover" id="theme-popover">
+                    <div class="theme-popover-title">Phối màu · 2 dịu + 1 nổi</div>
+                    ${renderThemeOptions()}
+                  </div>`
+                : ""
+            }
+          </div>
           ${
             !store.isDemo
               ? `<button class="icon-btn" id="btn-sync" title="Đồng bộ dữ liệu với Supabase">
@@ -527,7 +580,7 @@ function renderHome() {
       <section class="stats-grid">
         <button class="glass stat-card" data-open-list="all">
           <div class="stat-top">
-            <span class="icon-tile sm" style="background:rgba(125,107,255,0.22);color:var(--accent)">📖</span>
+            <span class="icon-tile sm">📖</span>
             <span style="color:var(--text-muted);font-size:13px">›</span>
           </div>
           <div class="stat-val">${store.words.length}</div>
@@ -535,17 +588,15 @@ function renderHome() {
         </button>
         <button class="glass stat-card" data-open-list="due">
           <div class="stat-top">
-            <span class="icon-tile sm" style="background:${
-              dueTotal > 0 ? "rgba(255,194,69,0.22);color:var(--close)" : "rgba(56,199,245,0.22);color:var(--accent2)"
-            }">⏱</span>
+            <span class="icon-tile sm${dueTotal > 0 ? " accent" : ""}">⏱</span>
             <span style="color:var(--text-muted);font-size:13px">›</span>
           </div>
-          <div class="stat-val">${dueTotal}</div>
+          <div class="stat-val${dueTotal > 0 ? " accent" : ""}">${dueTotal}</div>
           <div class="stat-label">cần ôn</div>
         </button>
         <button class="glass stat-card" data-open-list="mastered">
           <div class="stat-top">
-            <span class="icon-tile sm" style="background:rgba(64,219,143,0.22);color:var(--correct)">★</span>
+            <span class="icon-tile sm">★</span>
             <span style="color:var(--text-muted);font-size:13px">›</span>
           </div>
           <div class="stat-val">${store.masteredCount}</div>
@@ -556,8 +607,8 @@ function renderHome() {
       ${
         newWords.length > 0
           ? `
-        <button class="glass glass-tint-accent action-card" id="btn-learn-new" style="margin-bottom:18px">
-          <span class="icon-tile" style="background:rgba(125,107,255,0.28);color:#d7d0ff">✨</span>
+        <button class="glass glass-hero action-card" id="btn-learn-new" style="margin-bottom:18px">
+          <span class="icon-tile accent">✨</span>
           <div class="action-body">
             <div class="action-title">Học từ mới</div>
             <div class="action-sub">${
@@ -672,7 +723,7 @@ function renderHome() {
 
         <div class="col-stack">
           <button class="glass action-card" id="btn-daily" ${dailyDue.length === 0 ? "disabled" : ""}>
-            <span class="icon-tile" style="background:rgba(56,199,245,0.2);color:var(--accent2)">🧠</span>
+            <span class="icon-tile">🧠</span>
             <div class="action-body">
               <div class="action-title">Ôn hôm nay</div>
               <div class="action-sub">${
@@ -683,14 +734,14 @@ function renderHome() {
                     : `${dailyDue.length} từ đến hạn ôn`
               }</div>
             </div>
-            <span class="round-action${dailyDue.length === 0 ? " disabled" : ""}">→</span>
+            <span class="round-action ${dailyDue.length === 0 ? "disabled" : "calm"}">→</span>
           </button>
 
           ${
             store.hasDuolingo
               ? `
             <button class="glass action-card" id="btn-duolingo" ${duoDue.length === 0 ? "disabled" : ""}>
-              <span class="icon-tile" style="background:rgba(64,219,143,0.18)">🦉</span>
+              <span class="icon-tile">🦉</span>
               <div class="action-body">
                 <div class="action-title">Ôn từ Duolingo</div>
                 <div class="action-sub">${
@@ -701,14 +752,14 @@ function renderHome() {
                       : `${duoDue.length} từ hôm nay`
                 }</div>
               </div>
-              <span class="round-action${duoDue.length === 0 ? " disabled" : ""}">→</span>
+              <span class="round-action ${duoDue.length === 0 ? "disabled" : "calm"}">→</span>
             </button>
           `
               : ""
           }
 
           <button class="glass action-card" id="btn-known">
-            <span class="icon-tile" style="background:rgba(64,219,143,0.16);color:var(--correct)">✓</span>
+            <span class="icon-tile">✓</span>
             <div class="action-body">
               <div class="action-title">Từ đã biết</div>
               <div class="action-sub">${
@@ -720,7 +771,7 @@ function renderHome() {
 
           ${
             store.isDemo
-              ? `<div class="note-banner note-demo">ℹ️ Đang chạy chế độ Demo (8 từ mẫu). Tạo <code>web/config.js</code> để đồng bộ tài khoản thật.</div>`
+              ? `<div class="note-banner note-demo"><span>ℹ️ Đang chạy chế độ Demo (8 từ mẫu). Tạo <code>web/config.js</code> để đồng bộ tài khoản thật.</span></div>`
               : ""
           }
           ${
@@ -1114,7 +1165,7 @@ function renderLearn() {
       </div>
 
       <div class="card-stage">
-        <div class="glass${isFlipped ? " glass-tint-accent" : ""} flip-card learn-card" id="learn-card-tap">
+        <div class="glass${isFlipped ? " glass-hero" : ""} flip-card learn-card" id="learn-card-tap">
           ${
             word.source === "auto"
               ? `<div class="learn-card-corner-left"><span class="self-study-tag">🌙 Tự học · ngày nghỉ</span></div>`
@@ -1428,6 +1479,11 @@ function renderModal() {
                 }
               </div>
 
+              <div class="section-heading">Phối màu (2 màu dịu + 1 màu nổi)</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+                ${renderThemeOptions()}
+              </div>
+
               <div class="section-heading">Học trên máy tính</div>
               <div class="settings-group">
                 <label class="settings-row" style="cursor:pointer">
@@ -1621,6 +1677,21 @@ function bindLoginEvents() {
 }
 
 function bindHomeEvents() {
+  document.getElementById("btn-theme-menu")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.themeMenuOpen = !state.themeMenuOpen;
+    render();
+  });
+
+  appEl.querySelectorAll("[data-pick-theme]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      applyTheme(btn.dataset.pickTheme);
+      state.themeMenuOpen = false;
+      render();
+    });
+  });
+
   document.getElementById("btn-sync")?.addEventListener("click", () => store.refresh());
   document.getElementById("btn-wordlist")?.addEventListener("click", () => {
     state.modal = { type: "wordlist", filter: "all", query: "" };
@@ -1813,6 +1884,13 @@ function bindModalEvents() {
     savePrefs(prefs);
   });
 
+  modalRoot.querySelectorAll("[data-pick-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.pickTheme);
+      render();
+    });
+  });
+
   document.getElementById("btn-signout")?.addEventListener("click", () => {
     state.modal = null;
     state.detailWordId = null;
@@ -1864,12 +1942,25 @@ function bindModalRowActions(container) {
   });
 }
 
+// Đóng menu chọn bảng màu khi bấm ra ngoài
+document.addEventListener("click", (e) => {
+  if (state.themeMenuOpen && !e.target.closest?.(".theme-switcher-wrap")) {
+    state.themeMenuOpen = false;
+    render();
+  }
+});
+
 // ───────────── Phím tắt toàn cục cho máy tính ─────────────
 
 document.addEventListener("keydown", (e) => {
   if (e.isComposing || e.keyCode === 229) return;
 
   if (e.key === "Escape") {
+    if (state.themeMenuOpen) {
+      state.themeMenuOpen = false;
+      render();
+      return;
+    }
     if (state.detailWordId) {
       state.detailWordId = null;
       renderModal();
