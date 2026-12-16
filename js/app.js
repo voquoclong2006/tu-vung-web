@@ -18,6 +18,7 @@ import {
 } from "./core.js";
 import { Speech, burstConfetti } from "./speech.js";
 import { VocabStore } from "./store.js";
+import { KeyboardFX } from "./keyboard-fx.js";
 
 const PREFS_KEY = "vocab.web.prefs";
 const CUSTOM_CFG_KEY = "vocab.web.supabaseConfig";
@@ -35,12 +36,13 @@ function loadPrefs() {
     return {
       direction: "en_vi",
       autoSpeak: true,
+      keyFx: true,
       lastEmail: "",
       theme: "flux",
       ...(JSON.parse(localStorage.getItem(PREFS_KEY) || "{}")),
     };
   } catch {
-    return { direction: "en_vi", autoSpeak: true, lastEmail: "", theme: "flux" };
+    return { direction: "en_vi", autoSpeak: true, keyFx: true, lastEmail: "", theme: "flux" };
   }
 }
 
@@ -112,6 +114,33 @@ function renderBoxDots(box) {
 const prefs = loadPrefs();
 applyTheme(prefs.theme);
 let store = new VocabStore(loadConfig());
+const keyFx = new KeyboardFX();
+keyFx.init();
+keyFx.setEnabled(prefs.keyFx);
+
+function syncKeyFxContext() {
+  if (!store.isSignedIn || state.modal || state.detailWordId) {
+    keyFx.setContext("none");
+  } else if (state.view === "quiz" && state.quiz && !state.quiz.finished && state.quiz.index < state.quiz.items.length) {
+    keyFx.setContext("quiz");
+  } else if (state.view === "learn" && state.learn && state.learn.words.length > 0) {
+    keyFx.setContext("learn");
+  } else {
+    keyFx.setContext("none");
+  }
+}
+
+function toggleKeyFx() {
+  prefs.keyFx = !prefs.keyFx;
+  savePrefs(prefs);
+  keyFx.setEnabled(prefs.keyFx);
+  const btn = document.getElementById("btn-toggle-kfx");
+  if (btn) {
+    btn.classList.toggle("on", prefs.keyFx);
+    btn.setAttribute("aria-pressed", String(prefs.keyFx));
+  }
+  if (state.view === "quiz" && state.quiz?.phase === "answering") focusQuizInput();
+}
 
 const state = {
   view: "home", // home | quiz | learn
@@ -864,7 +893,15 @@ function renderQuiz() {
         <div class="stage-bar">
           <button class="icon-btn circle" id="btn-stage-close" title="Đóng (Esc)">✕</button>
           <span class="stage-title">${esc(q.title)}</span>
-          <span class="stage-counter">${q.index + 1}/${q.items.length}</span>
+          <div class="stage-bar-right">
+            <button type="button" class="kfx-toggle${prefs.keyFx ? " on" : ""}" id="btn-toggle-kfx"
+                    aria-pressed="${prefs.keyFx ? "true" : "false"}"
+                    title="Bật/tắt hiệu ứng nhận diện bàn phím 3D">
+              <span class="kfx-toggle-dot"></span>
+              <span>Phím 3D</span>
+            </button>
+            <span class="stage-counter">${q.index + 1}/${q.items.length}</span>
+          </div>
         </div>
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%"></div>
@@ -996,11 +1033,11 @@ function renderQuiz() {
         }
 
         <div class="shortcuts-hint">
-          <span><kbd>Enter</kbd> ${revealed ? "Tiếp tục" : "Kiểm tra"}</span>
-          <span><kbd>Alt+X</kbd> Không nhớ</span>
-          <span><kbd>Alt+K</kbd> Đã biết</span>
-          <span><kbd>Alt+R</kbd> Đọc to</span>
-          <span><kbd>Esc</kbd> Đóng</span>
+          <span><kbd data-kfx-key="enter">Enter</kbd> ${revealed ? "Tiếp tục" : "Kiểm tra"}</span>
+          <span><kbd data-kfx-key="alt-x">Alt+X</kbd> Không nhớ</span>
+          <span><kbd data-kfx-key="alt-k">Alt+K</kbd> Đã biết</span>
+          <span><kbd data-kfx-key="alt-r">Alt+R</kbd> Đọc to</span>
+          <span><kbd data-kfx-key="esc">Esc</kbd> Đóng</span>
         </div>
       </div>
     </div>
@@ -1157,7 +1194,15 @@ function renderLearn() {
         <div class="stage-bar">
           <button class="icon-btn circle" id="btn-stage-close" title="Đóng (Esc)">✕</button>
           <span class="stage-title">Học từ mới</span>
-          <span class="stage-counter">${l.index + 1}/${l.words.length}</span>
+          <div class="stage-bar-right">
+            <button type="button" class="kfx-toggle${prefs.keyFx ? " on" : ""}" id="btn-toggle-kfx"
+                    aria-pressed="${prefs.keyFx ? "true" : "false"}"
+                    title="Bật/tắt hiệu ứng nhận diện bàn phím 3D">
+              <span class="kfx-toggle-dot"></span>
+              <span>Phím 3D</span>
+            </button>
+            <span class="stage-counter">${l.index + 1}/${l.words.length}</span>
+          </div>
         </div>
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%"></div>
@@ -1218,8 +1263,8 @@ function renderLearn() {
       </div>
 
       <div style="display:flex;flex-direction:column;gap:10px">
-        <div style="display:grid;grid-template-columns:100px 1fr;gap:12px">
-          <button type="button" class="btn btn-secondary" id="btn-learn-prev" ${l.index === 0 ? "disabled" : ""}>← Trước</button>
+        <div style="display:grid;grid-template-columns:126px 1fr;gap:12px">
+          <button type="button" class="btn btn-secondary" id="btn-learn-prev" style="white-space:nowrap" ${l.index === 0 ? "disabled" : ""}>← Trước</button>
           ${
             l.index + 1 < l.words.length
               ? `<button type="button" class="btn btn-primary" id="btn-learn-next">Từ tiếp theo →</button>`
@@ -1230,12 +1275,12 @@ function renderLearn() {
         </div>
 
         <div class="shortcuts-hint">
-          <span><kbd>Space</kbd> Lật thẻ</span>
-          <span><kbd>←</kbd> <kbd>→</kbd> Chuyển thẻ</span>
-          <span><kbd>R</kbd> Đọc từ</span>
-          <span><kbd>E</kbd> Đọc ví dụ</span>
-          <span><kbd>K</kbd> Đã biết</span>
-          <span><kbd>Esc</kbd> Đóng</span>
+          <span><kbd data-kfx-key="space">Space</kbd> Lật thẻ</span>
+          <span><kbd data-kfx-key="left">←</kbd> <kbd data-kfx-key="right">→</kbd> Chuyển thẻ</span>
+          <span><kbd data-kfx-key="r">R</kbd> Đọc từ</span>
+          <span><kbd data-kfx-key="e">E</kbd> Đọc ví dụ</span>
+          <span><kbd data-kfx-key="k">K</kbd> Đã biết</span>
+          <span><kbd data-kfx-key="esc">Esc</kbd> Đóng</span>
         </div>
       </div>
     </div>
@@ -1490,6 +1535,10 @@ function renderModal() {
                   <span>Tự đọc phát âm tiếng Anh</span>
                   <input type="checkbox" id="chk-autospeak" ${prefs.autoSpeak ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)" />
                 </label>
+                <label class="settings-row" style="cursor:pointer">
+                  <span>Hiệu ứng bàn phím 3D &amp; Flow glow</span>
+                  <input type="checkbox" id="chk-keyfx" ${prefs.keyFx ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)" />
+                </label>
               </div>
 
               <div class="section-heading">Thống kê</div>
@@ -1599,6 +1648,7 @@ function renderModal() {
 
   modalRoot.innerHTML = html;
   bindModalEvents();
+  syncKeyFxContext();
 }
 
 // ───────────── Render chính & Gắn sự kiện ─────────────
@@ -1608,6 +1658,7 @@ function render() {
     appEl.innerHTML = renderLogin();
     modalRoot.innerHTML = "";
     bindLoginEvents();
+    syncKeyFxContext();
     return;
   }
 
@@ -1769,6 +1820,7 @@ function bindHomeEvents() {
 
 function bindQuizEvents() {
   document.getElementById("btn-stage-close")?.addEventListener("click", closeStage);
+  document.getElementById("btn-toggle-kfx")?.addEventListener("click", toggleKeyFx);
   document.getElementById("btn-give-up")?.addEventListener("click", () => submitQuizAnswer(true));
   document.getElementById("btn-quiz-submit")?.addEventListener("click", () => submitQuizAnswer(false));
   document.getElementById("btn-quiz-next")?.addEventListener("click", nextQuizItem);
@@ -1788,6 +1840,7 @@ function bindQuizEvents() {
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter") {
         e.preventDefault();
+        e.stopPropagation();
         submitQuizAnswer(false);
       }
     });
@@ -1813,6 +1866,7 @@ function bindQuizEvents() {
 
 function bindLearnEvents() {
   document.getElementById("btn-stage-close")?.addEventListener("click", closeStage);
+  document.getElementById("btn-toggle-kfx")?.addEventListener("click", toggleKeyFx);
   document.getElementById("learn-card-tap")?.addEventListener("click", flipLearnCard);
   document.getElementById("btn-learn-prev")?.addEventListener("click", () => moveLearn(-1));
   document.getElementById("btn-learn-next")?.addEventListener("click", () => moveLearn(1));
@@ -1882,6 +1936,12 @@ function bindModalEvents() {
   document.getElementById("chk-autospeak")?.addEventListener("change", (e) => {
     prefs.autoSpeak = e.target.checked;
     savePrefs(prefs);
+  });
+
+  document.getElementById("chk-keyfx")?.addEventListener("change", (e) => {
+    prefs.keyFx = e.target.checked;
+    savePrefs(prefs);
+    keyFx.setEnabled(prefs.keyFx);
   });
 
   modalRoot.querySelectorAll("[data-pick-theme]").forEach((btn) => {
